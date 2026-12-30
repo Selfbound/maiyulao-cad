@@ -1225,9 +1225,6 @@ impl AxisGrid {
 
         let x_loc = Self::locate_1d(&self.x_axes, x, snap_tol);
         let y_loc = Self::locate_1d(&self.y_axes, y, snap_tol);
-        let (x_interval, x_ref, x_offset) = x_loc.unwrap_or_else(|| ("?".into(), "?".into(), 0.0));
-        let (y_interval, y_ref, y_offset) = y_loc.unwrap_or_else(|| ("?".into(), "?".into(), 0.0));
-
         let fmt_off = |v: f64| -> String {
             if v >= 0.0 {
                 format!("+{}", r2(v))
@@ -1235,15 +1232,30 @@ impl AxisGrid {
                 format!("{}", r2(v))
             }
         };
-        let description = if x_offset == 0.0 && y_offset == 0.0 {
-            format!("{x_interval}轴交{y_interval}轴")
-        } else {
-            format!(
-                "{x_interval}轴交{y_interval}轴 (距{x_ref}轴 {}, 距{y_ref}轴 {})",
-                fmt_off(x_offset),
-                fmt_off(y_offset)
-            )
+        let description = match (&x_loc, &y_loc) {
+            (None, None) => return None,
+            (Some((interval, axis, offset)), None) | (None, Some((interval, axis, offset))) => {
+                if *offset == 0.0 {
+                    format!("{interval}轴")
+                } else {
+                    format!("{interval}轴 (距{axis}轴 {})", fmt_off(*offset))
+                }
+            }
+            (Some((x_interval, x_ref, x_offset)), Some((y_interval, y_ref, y_offset))) => {
+                if *x_offset == 0.0 && *y_offset == 0.0 {
+                    format!("{x_interval}轴交{y_interval}轴")
+                } else {
+                    format!(
+                        "{x_interval}轴交{y_interval}轴 (距{x_ref}轴 {}, 距{y_ref}轴 {})",
+                        fmt_off(*x_offset),
+                        fmt_off(*y_offset)
+                    )
+                }
+            }
         };
+        // Keep the existing missing-axis sentinel in the structured fields only.
+        let (x_interval, x_ref, x_offset) = x_loc.unwrap_or_else(|| ("?".into(), "?".into(), 0.0));
+        let (y_interval, y_ref, y_offset) = y_loc.unwrap_or_else(|| ("?".into(), "?".into(), 0.0));
         Some(AxisLocation {
             x_interval,
             x_ref,
